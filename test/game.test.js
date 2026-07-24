@@ -96,6 +96,25 @@ describe('Game UX Improvements', () => {
         expect(fullscreenBtn.getAttribute('aria-pressed')).to.equal('false');
     });
 
+    describe('Accessibility Announcements', () => {
+        beforeEach(() => {
+            // Need gameActive = true so update loop / logic can be tested
+            window.eval('gameActive = true;');
+        });
+
+        it('should correctly update and clear the announcer element after a timeout', function (done) {
+            this.timeout(4000);
+            window.eval('announce("Test Announcement")');
+            const announcer = document.getElementById('announcer');
+            expect(announcer.textContent).to.equal('Test Announcement');
+
+            setTimeout(() => {
+                expect(announcer.textContent).to.equal('');
+                done();
+            }, 3100);
+        });
+    });
+
     describe('prefers-reduced-motion', () => {
         let originalMatchMedia;
         beforeEach(() => {
