@@ -170,6 +170,18 @@ class Powerup {
     }
 }
 
+function announce(message) {
+    const announcer = document.getElementById('announcer');
+    if (announcer) {
+        announcer.textContent = message;
+        setTimeout(() => {
+            if (announcer.textContent === message) {
+                announcer.textContent = '';
+            }
+        }, 3000);
+    }
+}
+
 function updatePowerupUI() {
     const container = document.getElementById('active-powerups');
     container.innerHTML = '';
@@ -302,9 +314,9 @@ function animate() {
         const radii = powerup.radius + player.radius;
         if (distSq < radii * radii) {
             sounds.powerup();
-            if (powerup.type === 'spread') activePowerups.spread = 600; // 10 seconds
-            if (powerup.type === 'rapid') activePowerups.rapid = 600;
-            if (powerup.type === 'shield') activePowerups.shield = true;
+            if (powerup.type === 'spread') { activePowerups.spread = 600; announce('Spread Shot powerup collected'); }
+            if (powerup.type === 'rapid') { activePowerups.rapid = 600; announce('Rapid Fire powerup collected'); }
+            if (powerup.type === 'shield') { activePowerups.shield = true; announce('Shield powerup collected'); }
             powerups.splice(index, 1);
             updatePowerupUI();
         }
@@ -346,6 +358,7 @@ function animate() {
                 enemyProjectiles.splice(index, 1);
                 updatePowerupUI();
                 sounds.damage();
+                announce('Shield destroyed');
                 return;
             }
             sounds.damage();
@@ -399,6 +412,7 @@ function animate() {
                     setTimeout(() => player.invulnerable = false, 1000);
                     updatePowerupUI();
                     sounds.damage();
+                    announce('Shield destroyed');
                     return;
                 }
                 sounds.damage();
@@ -423,6 +437,7 @@ function animate() {
                 enemies.splice(enemyIndex, 1);
                 updatePowerupUI();
                 sounds.damage();
+                announce('Shield destroyed');
                 return;
             }
             sounds.damage();
@@ -611,11 +626,13 @@ function updatePowerupTimers() {
     let uiNeedsUpdate = false;
     if (activePowerups.spread > 0) {
         activePowerups.spread--;
-        if (activePowerups.spread % 60 === 0) uiNeedsUpdate = true;
+        if (activePowerups.spread === 0) { announce('Spread Shot powerup expired'); uiNeedsUpdate = true; }
+        else if (activePowerups.spread % 60 === 0) uiNeedsUpdate = true;
     }
     if (activePowerups.rapid > 0) {
         activePowerups.rapid--;
-        if (activePowerups.rapid % 60 === 0) uiNeedsUpdate = true;
+        if (activePowerups.rapid === 0) { announce('Rapid Fire powerup expired'); uiNeedsUpdate = true; }
+        else if (activePowerups.rapid % 60 === 0) uiNeedsUpdate = true;
     }
     if (uiNeedsUpdate) updatePowerupUI();
 }
