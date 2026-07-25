@@ -13,6 +13,8 @@ window.addEventListener('resize', () => {
 let animationId;
 let gameActive = false;
 let score = 0;
+let combo = 0;
+let comboTimeout = 0;
 
 let prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
@@ -126,13 +128,15 @@ let powerups = [];
 const powerupTypes = [
     { type: 'spread', color: '#ff0', text: 'Spread Shot' },
     { type: 'rapid', color: '#0f0', text: 'Rapid Fire' },
-    { type: 'shield', color: '#00f', text: 'Shield' }
+    { type: 'shield', color: '#00f', text: 'Shield' },
+    { type: 'pierce', color: '#f0f', text: 'Pierce' }
 ];
 
 let activePowerups = {
     spread: 0,
     rapid: 0,
-    shield: false
+    shield: false,
+    pierce: 0
 };
 
 class Powerup {
@@ -193,6 +197,13 @@ function updatePowerupUI() {
         el.className = 'powerup-indicator';
         el.style.color = '#00f';
         el.innerText = `Shield Active`;
+        container.appendChild(el);
+    }
+    if (activePowerups.pierce > 0) {
+        const el = document.createElement('div');
+        el.className = 'powerup-indicator';
+        el.style.color = '#f0f';
+        el.innerText = `Pierce: ${Math.ceil(activePowerups.pierce / 60)}s`;
         container.appendChild(el);
     }
 }
@@ -260,7 +271,11 @@ function drawBackground() {
 
 function init() {
     score = 0;
+    combo = 0;
+    comboTimeout = 0;
     document.getElementById('score').innerText = `Score: ${score}`;
+    document.getElementById('combo').classList.add('sr-only');
+    document.getElementById('combo').innerText = 'Combo: 0x';
 
     player = new Player(canvas.width / 2, canvas.height / 2);
 
@@ -305,6 +320,7 @@ function animate() {
             if (powerup.type === 'spread') activePowerups.spread = 600; // 10 seconds
             if (powerup.type === 'rapid') activePowerups.rapid = 600;
             if (powerup.type === 'shield') activePowerups.shield = true;
+            if (powerup.type === 'pierce') activePowerups.pierce = 600;
             powerups.splice(index, 1);
             updatePowerupUI();
         }
@@ -407,11 +423,13 @@ function animate() {
             }
         };
 
+        if (enemy.dead) return; // Skip collision if already dead
+
         const radiiSumPlayer = hitBoxRadius + player.radius;
         if (distSqToPlayer < radiiSumPlayer * radiiSumPlayer) {
             if (enemy.type === 'bomber') {
                 triggerBomberExplosion(enemy.x, enemy.y);
-                enemies.splice(enemyIndex, 1);
+                enemy.dead = true;
                 return;
             }
 
@@ -420,7 +438,7 @@ function animate() {
                 activePowerups.shield = false;
                 player.invulnerable = true;
                 setTimeout(() => player.invulnerable = false, 1000);
-                enemies.splice(enemyIndex, 1);
+                enemy.dead = true;
                 updatePowerupUI();
                 sounds.damage();
                 return;
@@ -453,18 +471,41 @@ function animate() {
                     powerups.push(new Powerup(enemy.x, enemy.y, pType));
                 }
 
-                // Remove enemy and projectile
-                setTimeout(() => {
-                    enemies.splice(enemyIndex, 1);
-                    projectiles.splice(projectileIndex, 1);
-                }, 0);
+                // Remove enemy and optionally projectile
+                enemy.dead = true;
+                if (activePowerups.pierce <= 0) {
+                    projectile.dead = true;
+                }
 
-                // Update score
-                score += enemy.type === 'shooter' ? 150 : 100;
+                // Update combo and score
+                combo++;
+                comboTimeout = 120; // 2 seconds at 60fps
+                const comboEl = document.getElementById('combo');
+                comboEl.classList.remove('sr-only');
+                comboEl.innerText = `Combo: ${combo}x`;
+                comboEl.classList.add('combo-pop');
+                setTimeout(() => comboEl.classList.remove('combo-pop'), 100);
+
+                const baseScore = enemy.type === 'shooter' ? 150 : (enemy.type === 'dasher' ? 200 : 100);
+                score += baseScore * combo;
                 document.getElementById('score').innerText = `Score: ${score}`;
             }
         });
     });
+
+    // Cleanup dead entities
+    enemies = enemies.filter(e => !e.dead);
+    projectiles = projectiles.filter(p => !p.dead);
+
+    // Update combo timeout
+    if (comboTimeout > 0) {
+        comboTimeout--;
+        if (comboTimeout === 0) {
+            combo = 0;
+            document.getElementById('combo').classList.add('sr-only');
+            document.getElementById('combo').innerText = 'Combo: 0x';
+        }
+    }
 }
 
 function gameOver() {
@@ -616,6 +657,10 @@ function updatePowerupTimers() {
     if (activePowerups.rapid > 0) {
         activePowerups.rapid--;
         if (activePowerups.rapid % 60 === 0) uiNeedsUpdate = true;
+    }
+    if (activePowerups.pierce > 0) {
+        activePowerups.pierce--;
+        if (activePowerups.pierce % 60 === 0) uiNeedsUpdate = true;
     }
     if (uiNeedsUpdate) updatePowerupUI();
 }
@@ -880,6 +925,20 @@ class Enemy {
             } else {
                 ctx.fillStyle = this.color;
             }
+        } else if (this.type === 'dasher') {
+            // Draw diamond for dasher
+            ctx.moveTo(this.x, this.y - this.radius * 1.2);
+            ctx.lineTo(this.x + this.radius * 1.2, this.y);
+            ctx.lineTo(this.x, this.y + this.radius * 1.2);
+            ctx.lineTo(this.x - this.radius * 1.2, this.y);
+            ctx.closePath();
+
+            // Flash white before dashing
+            if (this.dashWindup > 0 && Date.now() % 100 < 50) {
+                ctx.fillStyle = '#fff';
+            } else {
+                ctx.fillStyle = this.color;
+            }
         } else {
             // Draw circle for chaser
             ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
@@ -910,6 +969,37 @@ class Enemy {
             // Move towards player
             this.x += nx * this.speed;
             this.y += ny * this.speed;
+        } else if (this.type === 'dasher') {
+            if (this.dashWindup === undefined) {
+                this.dashWindup = 0;
+                this.dashState = 'chase'; // 'chase', 'windup', 'dash'
+                this.dashTimer = 0;
+            }
+
+            if (this.dashState === 'chase') {
+                this.x += nx * this.speed;
+                this.y += ny * this.speed;
+                if (dist < 200) {
+                    this.dashState = 'windup';
+                    this.dashWindup = 60; // 1 second windup
+                    this.dashTargetX = nx;
+                    this.dashTargetY = ny;
+                }
+            } else if (this.dashState === 'windup') {
+                this.dashWindup--;
+                if (this.dashWindup <= 0) {
+                    this.dashState = 'dash';
+                    this.dashTimer = 30; // 0.5s dash
+                }
+            } else if (this.dashState === 'dash') {
+                this.x += this.dashTargetX * this.speed * 4;
+                this.y += this.dashTargetY * this.speed * 4;
+                particles.push(new Particle(this.x, this.y, 3, this.color, {x:0, y:0}));
+                this.dashTimer--;
+                if (this.dashTimer <= 0) {
+                    this.dashState = 'chase';
+                }
+            }
         } else if (this.type === 'shooter') {
             // Keep some distance from player
             const dx = player.x - this.x;
@@ -1038,6 +1128,10 @@ function spawnEnemies() {
             type = 'bomber';
             color = '#f50';
             speed *= 1.5; // Bombers are fast
+        } else if (score > 1500 && Math.random() < 0.25) {
+            type = 'dasher';
+            color = '#0ff';
+            speed *= 1.2;
         }
 
         enemies.push(new Enemy(x, y, radius, color, speed, type));
