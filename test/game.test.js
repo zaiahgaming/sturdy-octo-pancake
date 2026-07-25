@@ -124,4 +124,19 @@ describe('Game UX Improvements', () => {
              expect(active).to.be.false;
         });
     });
+
+    describe('Accessibility Announcements', () => {
+        it('should announce powerup acquisition', function(done) {
+            this.timeout(4000);
+            window.eval('announce("Spread Shot acquired")');
+            const announcer = document.getElementById('a11y-announcer');
+            expect(announcer.textContent).to.equal('Spread Shot acquired');
+
+            // The announcer clears after 3000ms. We can test this by waiting.
+            setTimeout(() => {
+                expect(announcer.textContent).to.equal('');
+                done();
+            }, 3100);
+        });
+    });
 });

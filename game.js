@@ -170,6 +170,16 @@ class Powerup {
     }
 }
 
+let announceTimeout;
+function announce(message) {
+    const el = document.getElementById('a11y-announcer');
+    if (el) {
+        el.textContent = message;
+        if (announceTimeout) clearTimeout(announceTimeout);
+        announceTimeout = setTimeout(() => el.textContent = '', 3000);
+    }
+}
+
 function updatePowerupUI() {
     const container = document.getElementById('active-powerups');
     container.innerHTML = '';
@@ -302,9 +312,9 @@ function animate() {
         const radii = powerup.radius + player.radius;
         if (distSq < radii * radii) {
             sounds.powerup();
-            if (powerup.type === 'spread') activePowerups.spread = 600; // 10 seconds
-            if (powerup.type === 'rapid') activePowerups.rapid = 600;
-            if (powerup.type === 'shield') activePowerups.shield = true;
+            if (powerup.type === 'spread') { activePowerups.spread = 600; announce('Spread Shot acquired'); }
+            if (powerup.type === 'rapid') { activePowerups.rapid = 600; announce('Rapid Fire acquired'); }
+            if (powerup.type === 'shield') { activePowerups.shield = true; announce('Shield acquired'); }
             powerups.splice(index, 1);
             updatePowerupUI();
         }
@@ -346,6 +356,7 @@ function animate() {
                 enemyProjectiles.splice(index, 1);
                 updatePowerupUI();
                 sounds.damage();
+                announce('Shield depleted');
                 return;
             }
             sounds.damage();
@@ -399,6 +410,7 @@ function animate() {
                     setTimeout(() => player.invulnerable = false, 1000);
                     updatePowerupUI();
                     sounds.damage();
+                    announce('Shield depleted');
                     return;
                 }
                 sounds.damage();
@@ -423,6 +435,7 @@ function animate() {
                 enemies.splice(enemyIndex, 1);
                 updatePowerupUI();
                 sounds.damage();
+                announce('Shield depleted');
                 return;
             }
             sounds.damage();
