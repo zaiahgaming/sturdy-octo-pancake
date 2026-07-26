@@ -124,4 +124,20 @@ describe('Game UX Improvements', () => {
              expect(active).to.be.false;
         });
     });
+
+    describe('Accessibility Announcements', () => {
+        it('should announce messages and clear after 3000ms', function(done) {
+            this.timeout(4000);
+
+            window.eval('announce("Test Announcement")');
+
+            const announcer = document.getElementById('announcer');
+            expect(announcer.textContent).to.equal('Test Announcement');
+
+            setTimeout(() => {
+                expect(announcer.textContent).to.equal('');
+                done();
+            }, 3100);
+        });
+    });
 });

@@ -232,6 +232,17 @@ function applyScreenShake() {
     ctx.setTransform(1, 0, 0, 1, dx, dy);
 }
 
+let announcerTimeout;
+function announce(message) {
+    const announcer = document.getElementById('announcer');
+    if (!announcer) return;
+    announcer.textContent = message;
+    if (announcerTimeout) clearTimeout(announcerTimeout);
+    announcerTimeout = setTimeout(() => {
+        announcer.textContent = '';
+    }, 3000);
+}
+
 // Background Grid
 let gridOffset = 0;
 function drawBackground() {
@@ -259,6 +270,7 @@ function drawBackground() {
 }
 
 function init() {
+    announce('Game Started');
     score = 0;
     document.getElementById('score').innerText = `Score: ${score}`;
 
@@ -302,6 +314,7 @@ function animate() {
         const radii = powerup.radius + player.radius;
         if (distSq < radii * radii) {
             sounds.powerup();
+            announce(`${powerup.text} collected`);
             if (powerup.type === 'spread') activePowerups.spread = 600; // 10 seconds
             if (powerup.type === 'rapid') activePowerups.rapid = 600;
             if (powerup.type === 'shield') activePowerups.shield = true;
@@ -340,6 +353,7 @@ function animate() {
         if (distSq < radii * radii) {
             if (player.invulnerable) return;
             if (activePowerups.shield) {
+                announce('Shield depleted');
                 activePowerups.shield = false;
                 player.invulnerable = true;
                 setTimeout(() => player.invulnerable = false, 1000);
@@ -394,6 +408,7 @@ function animate() {
             if (blastDistSq < 3600) { // 60 * 60
                 if (player.invulnerable) return;
                 if (activePowerups.shield) {
+                    announce('Shield depleted');
                     activePowerups.shield = false;
                     player.invulnerable = true;
                     setTimeout(() => player.invulnerable = false, 1000);
@@ -417,6 +432,7 @@ function animate() {
 
             if (player.invulnerable) return;
             if (activePowerups.shield) {
+                announce('Shield depleted');
                 activePowerups.shield = false;
                 player.invulnerable = true;
                 setTimeout(() => player.invulnerable = false, 1000);
@@ -468,6 +484,7 @@ function animate() {
 }
 
 function gameOver() {
+    announce('Game Over');
     gameActive = false;
     cancelAnimationFrame(animationId);
     if (enemySpawnInterval) clearInterval(enemySpawnInterval);
