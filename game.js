@@ -197,6 +197,21 @@ function updatePowerupUI() {
     }
 }
 
+let announcerTimeout = null;
+
+function announce(message) {
+    const announcer = document.getElementById('sr-announcer');
+    if (!announcer) return;
+
+    if (announcerTimeout) clearTimeout(announcerTimeout);
+
+    announcer.textContent = message;
+
+    announcerTimeout = setTimeout(() => {
+        announcer.textContent = '';
+    }, 3000);
+}
+
 // Screen shake state
 let screenShake = {
     active: false,
@@ -302,9 +317,18 @@ function animate() {
         const radii = powerup.radius + player.radius;
         if (distSq < radii * radii) {
             sounds.powerup();
-            if (powerup.type === 'spread') activePowerups.spread = 600; // 10 seconds
-            if (powerup.type === 'rapid') activePowerups.rapid = 600;
-            if (powerup.type === 'shield') activePowerups.shield = true;
+            if (powerup.type === 'spread') {
+                activePowerups.spread = 600; // 10 seconds
+                announce('Spread Shot acquired!');
+            }
+            if (powerup.type === 'rapid') {
+                activePowerups.rapid = 600;
+                announce('Rapid Fire acquired!');
+            }
+            if (powerup.type === 'shield') {
+                activePowerups.shield = true;
+                announce('Shield acquired!');
+            }
             powerups.splice(index, 1);
             updatePowerupUI();
         }
@@ -341,6 +365,7 @@ function animate() {
             if (player.invulnerable) return;
             if (activePowerups.shield) {
                 activePowerups.shield = false;
+                announce('Shield lost!');
                 player.invulnerable = true;
                 setTimeout(() => player.invulnerable = false, 1000);
                 enemyProjectiles.splice(index, 1);
@@ -395,6 +420,7 @@ function animate() {
                 if (player.invulnerable) return;
                 if (activePowerups.shield) {
                     activePowerups.shield = false;
+                    announce('Shield lost!');
                     player.invulnerable = true;
                     setTimeout(() => player.invulnerable = false, 1000);
                     updatePowerupUI();
@@ -418,6 +444,7 @@ function animate() {
             if (player.invulnerable) return;
             if (activePowerups.shield) {
                 activePowerups.shield = false;
+                announce('Shield lost!');
                 player.invulnerable = true;
                 setTimeout(() => player.invulnerable = false, 1000);
                 enemies.splice(enemyIndex, 1);
@@ -612,10 +639,12 @@ function updatePowerupTimers() {
     if (activePowerups.spread > 0) {
         activePowerups.spread--;
         if (activePowerups.spread % 60 === 0) uiNeedsUpdate = true;
+        if (activePowerups.spread === 0) announce('Spread Shot lost!');
     }
     if (activePowerups.rapid > 0) {
         activePowerups.rapid--;
         if (activePowerups.rapid % 60 === 0) uiNeedsUpdate = true;
+        if (activePowerups.rapid === 0) announce('Rapid Fire lost!');
     }
     if (uiNeedsUpdate) updatePowerupUI();
 }
