@@ -96,6 +96,25 @@ describe('Game UX Improvements', () => {
         expect(fullscreenBtn.getAttribute('aria-pressed')).to.equal('false');
     });
 
+    describe('accessibility announcements', () => {
+        it('should clear aria-live text content after delay', function(done) {
+            this.timeout(4000);
+            const announcer = document.getElementById('announcer');
+            window.eval('announce("Test Message")');
+            expect(announcer.textContent).to.equal('Test Message');
+
+            setTimeout(() => {
+                expect(announcer.textContent).to.equal('');
+                done();
+            }, 3100);
+        });
+
+        it('should hide active-powerups container from screen readers', () => {
+            const powerupsContainer = document.getElementById('active-powerups');
+            expect(powerupsContainer.getAttribute('aria-hidden')).to.equal('true');
+        });
+    });
+
     describe('prefers-reduced-motion', () => {
         let originalMatchMedia;
         beforeEach(() => {
