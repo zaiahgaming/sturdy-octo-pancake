@@ -20,6 +20,18 @@ window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',
 });
 
 
+// Accessibility Announcer
+let announceTimeout;
+function announce(message) {
+    const announcer = document.getElementById('announcer');
+    if (!announcer) return;
+    announcer.textContent = message;
+    if (announceTimeout) clearTimeout(announceTimeout);
+    announceTimeout = setTimeout(() => {
+        announcer.textContent = '';
+    }, 3000);
+}
+
 // Virtual Joystick state
 const joystickLeft = { active: false, id: null, originX: 0, originY: 0, x: 0, y: 0 };
 const joystickRight = { active: false, id: null, originX: 0, originY: 0, x: 0, y: 0 };
@@ -302,9 +314,18 @@ function animate() {
         const radii = powerup.radius + player.radius;
         if (distSq < radii * radii) {
             sounds.powerup();
-            if (powerup.type === 'spread') activePowerups.spread = 600; // 10 seconds
-            if (powerup.type === 'rapid') activePowerups.rapid = 600;
-            if (powerup.type === 'shield') activePowerups.shield = true;
+            if (powerup.type === 'spread') {
+                activePowerups.spread = 600; // 10 seconds
+                announce('Spread powerup active!');
+            }
+            if (powerup.type === 'rapid') {
+                activePowerups.rapid = 600;
+                announce('Rapid fire powerup active!');
+            }
+            if (powerup.type === 'shield') {
+                activePowerups.shield = true;
+                announce('Shield powerup active!');
+            }
             powerups.splice(index, 1);
             updatePowerupUI();
         }
@@ -346,6 +367,7 @@ function animate() {
                 enemyProjectiles.splice(index, 1);
                 updatePowerupUI();
                 sounds.damage();
+                announce('Shield broken!');
                 return;
             }
             sounds.damage();
@@ -399,6 +421,7 @@ function animate() {
                     setTimeout(() => player.invulnerable = false, 1000);
                     updatePowerupUI();
                     sounds.damage();
+                    announce('Shield broken!');
                     return;
                 }
                 sounds.damage();
@@ -423,6 +446,7 @@ function animate() {
                 enemies.splice(enemyIndex, 1);
                 updatePowerupUI();
                 sounds.damage();
+                announce('Shield broken!');
                 return;
             }
             sounds.damage();
