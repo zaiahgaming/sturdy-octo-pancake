@@ -258,6 +258,18 @@ function drawBackground() {
     ctx.stroke();
 }
 
+let announcementTimeoutId = null;
+function announce(message) {
+    const announcer = document.getElementById('announcer');
+    if (announcer) {
+        announcer.textContent = message;
+        if (announcementTimeoutId) clearTimeout(announcementTimeoutId);
+        announcementTimeoutId = setTimeout(() => {
+            announcer.textContent = '';
+        }, 3000);
+    }
+}
+
 function init() {
     score = 0;
     document.getElementById('score').innerText = `Score: ${score}`;
@@ -302,9 +314,9 @@ function animate() {
         const radii = powerup.radius + player.radius;
         if (distSq < radii * radii) {
             sounds.powerup();
-            if (powerup.type === 'spread') activePowerups.spread = 600; // 10 seconds
-            if (powerup.type === 'rapid') activePowerups.rapid = 600;
-            if (powerup.type === 'shield') activePowerups.shield = true;
+            if (powerup.type === 'spread') { activePowerups.spread = 600; announce('Spread Shot acquired!'); } // 10 seconds
+            if (powerup.type === 'rapid') { activePowerups.rapid = 600; announce('Rapid Fire acquired!'); }
+            if (powerup.type === 'shield') { activePowerups.shield = true; announce('Shield acquired!'); }
             powerups.splice(index, 1);
             updatePowerupUI();
         }
@@ -483,6 +495,7 @@ function gameOver() {
         document.getElementById('game-over').style.display = 'block';
         document.getElementById('final-score').innerText = score;
         document.getElementById('restart-btn').focus();
+        announce('Game Over. Final Score: ' + score);
     }, 500);
 }
 
@@ -594,6 +607,7 @@ document.getElementById('start-btn').addEventListener('click', () => {
     document.getElementById('start-screen').style.display = 'none';
     gameActive = true;
     init();
+    announce('Game started!');
     animate();
     canvas.focus();
 });
@@ -602,6 +616,7 @@ document.getElementById('restart-btn').addEventListener('click', () => {
     document.getElementById('game-over').style.display = 'none';
     gameActive = true;
     init();
+    announce('Game restarted!');
     animate();
     canvas.focus();
 });
