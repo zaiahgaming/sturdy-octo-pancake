@@ -305,7 +305,7 @@ function animate() {
             if (powerup.type === 'spread') activePowerups.spread = 600; // 10 seconds
             if (powerup.type === 'rapid') activePowerups.rapid = 600;
             if (powerup.type === 'shield') activePowerups.shield = true;
-            powerups.splice(index, 1);
+            powerup.dead = true;
             updatePowerupUI();
         }
     });
@@ -313,7 +313,7 @@ function animate() {
     // Update particles
     particles.forEach((particle, index) => {
         if (particle.alpha <= 0) {
-            particles.splice(index, 1);
+            particle.dead = true;
         } else {
             particle.update();
         }
@@ -328,7 +328,7 @@ function animate() {
             projectile.x - projectile.radius > canvas.width ||
             projectile.y + projectile.radius < 0 ||
             projectile.y - projectile.radius > canvas.height) {
-            enemyProjectiles.splice(index, 1);
+            projectile.dead = true;
             return;
         }
 
@@ -343,7 +343,7 @@ function animate() {
                 activePowerups.shield = false;
                 player.invulnerable = true;
                 setTimeout(() => player.invulnerable = false, 1000);
-                enemyProjectiles.splice(index, 1);
+                projectile.dead = true;
                 updatePowerupUI();
                 sounds.damage();
                 return;
@@ -363,7 +363,7 @@ function animate() {
             projectile.x - projectile.radius > canvas.width ||
             projectile.y + projectile.radius < 0 ||
             projectile.y - projectile.radius > canvas.height) {
-            projectiles.splice(index, 1);
+            projectile.dead = true;
         }
     });
 
@@ -411,7 +411,7 @@ function animate() {
         if (distSqToPlayer < radiiSumPlayer * radiiSumPlayer) {
             if (enemy.type === 'bomber') {
                 triggerBomberExplosion(enemy.x, enemy.y);
-                enemies.splice(enemyIndex, 1);
+                enemy.dead = true;
                 return;
             }
 
@@ -420,7 +420,7 @@ function animate() {
                 activePowerups.shield = false;
                 player.invulnerable = true;
                 setTimeout(() => player.invulnerable = false, 1000);
-                enemies.splice(enemyIndex, 1);
+                enemy.dead = true;
                 updatePowerupUI();
                 sounds.damage();
                 return;
@@ -432,6 +432,7 @@ function animate() {
 
         // Collision with projectiles
         projectiles.forEach((projectile, projectileIndex) => {
+            if (projectile.dead || enemy.dead) return;
             const dxProj = projectile.x - enemy.x;
             const dyProj = projectile.y - enemy.y;
             const distSqToProj = dxProj * dxProj + dyProj * dyProj;
@@ -454,10 +455,8 @@ function animate() {
                 }
 
                 // Remove enemy and projectile
-                setTimeout(() => {
-                    enemies.splice(enemyIndex, 1);
-                    projectiles.splice(projectileIndex, 1);
-                }, 0);
+                enemy.dead = true;
+                projectile.dead = true;
 
                 // Update score
                 score += enemy.type === 'shooter' ? 150 : 100;
@@ -465,6 +464,12 @@ function animate() {
             }
         });
     });
+
+    powerups = powerups.filter(p => !p.dead);
+    particles = particles.filter(p => !p.dead);
+    enemyProjectiles = enemyProjectiles.filter(p => !p.dead);
+    projectiles = projectiles.filter(p => !p.dead);
+    enemies = enemies.filter(e => !e.dead);
 }
 
 function gameOver() {
