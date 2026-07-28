@@ -124,4 +124,18 @@ describe('Game UX Improvements', () => {
              expect(active).to.be.false;
         });
     });
+
+    describe('Accessibility Announcements', () => {
+        it('should update the announcer text and clear it after a timeout', function(done) {
+            this.timeout(4000); // Wait for the 3000ms timeout
+            window.eval('announce("Test message")');
+            const announcer = document.getElementById('announcer');
+            expect(announcer.textContent).to.equal("Test message");
+
+            setTimeout(() => {
+                expect(announcer.textContent).to.equal("");
+                done();
+            }, 3100);
+        });
+    });
 });
